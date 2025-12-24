@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreshChain - Blockchain Food Traceability</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.ethers.io/lib/ethers-5.2.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="max-w-4xl mx-auto p-6">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-extrabold text-green-700">FreshChain [cite: 9]</h1>
+            <p class="text-gray-500 mt-2">Blockchain-Based Food Traceability & Quality Verification System [cite: 5]</p>
+            <button onclick="connectWallet()" id="connectBtn" class="mt-4 bg-orange-500 hover:bg-orange-600 text-white font-bold py-2 px-6 rounded-full transition shadow-lg">
+                Connect MetaMask
+            </button>
+        </header>
+
+        <div class="bg-white p-6 rounded-xl shadow-md mb-8 border-t-4 border-green-600">
+            <label class="block text-sm font-semibold uppercase tracking-wider text-gray-600 mb-2">Identify Your Role</label>
+            <select id="roleSelect" onchange="switchMenu()" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 outline-none">
+                <option value="none">-- Select Role --</option>
+                <option value="admin">Admin (System Manager) [cite: 30]</option>
+                <option value="producer">Producer (Farmer) [cite: 14]</option>
+                <option value="transporter">Transporter (Logistics) [cite: 15]</option>
+                <option value="distributor">Distributor (Warehouse) [cite: 16]</option>
+                <option value="retailer">Retailer (Shop) [cite: 17]</option>
+                <option value="customer">Customer (Public View) [cite: 18]</option>
+            </select>
+        </div>
+
+        <div id="adminMenu" class="role-menu hidden bg-white p-6 rounded-xl shadow-md mb-6 animate-fade-in">
+            <h2 class="text-xl font-bold mb-4 text-red-600">Admin Dashboard</h2>
+            <div class="space-y-4">
+                <input id="actorAddress" type="text" placeholder="Wallet Address (0x...)" class="w-full p-2 border rounded">
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="registerActor('Producer')" class="bg-green-600 text-white p-2 rounded">Register Producer</button>
+                    <button onclick="registerActor('Transporter')" class="bg-blue-600 text-white p-2 rounded">Register Transporter</button>
+                    <button onclick="registerActor('Distributor')" class="bg-yellow-600 text-white p-2 rounded">Register Distributor</button>
+                    <button onclick="registerActor('Retailer')" class="bg-purple-600 text-white p-2 rounded">Register Retailer</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="producerMenu" class="role-menu hidden bg-white p-6 rounded-xl shadow-md mb-6">
+            <h2 class="text-xl font-bold mb-4 text-green-700">Producer: Create Product Batch</h2>
+            <input id="batchId" type="number" placeholder="Batch ID (Integer) [cite: 40]" class="w-full p-2 border mb-2">
+            <input id="prodName" type="text" placeholder="Product Name (String) [cite: 41]" class="w-full p-2 border mb-2">
+            <input id="qty" type="number" placeholder="Quantity (Integer) [cite: 42]" class="w-full p-2 border mb-4">
+            <button onclick="createBatch()" class="w-full bg-green-700 text-white font-bold py-2 rounded shadow">Submit to Blockchain</button>
+        </div>
+
+        <div id="transporterMenu" class="role-menu hidden bg-white p-6 rounded-xl shadow-md mb-6">
+            <h2 class="text-xl font-bold mb-4 text-blue-700">Transporter: Log Sensor Data</h2>
+            <input id="tBatchId" type="number" placeholder="Batch ID" class="w-full p-2 border mb-2">
+            <div class="grid grid-cols-2 gap-2 mb-2">
+                <input id="temp" type="number" placeholder="Temp (-10 to 40) " class="p-2 border">
+                <input id="hum" type="number" placeholder="Humidity (0 to 40) " class="p-2 border">
+            </div>
+            <input id="loc" type="text" placeholder="Location (e.g. Bursa) [cite: 50, 72]" class="w-full p-2 border mb-4">
+            <button onclick="addSensorData()" class="w-full bg-blue-700 text-white font-bold py-2 rounded">Update Logistics Data</button>
+        </div>
+
+        <div id="retailerMenu" class="role-menu hidden bg-white p-6 rounded-xl shadow-md mb-6">
+            <h2 class="text-xl font-bold mb-4 text-purple-700">Retailer: Final Inspection</h2>
+            <input id="rBatchId" type="number" placeholder="Batch ID" class="w-full p-2 border mb-2">
+            <div class="flex items-center mb-4">
+                <input id="passed" type="checkbox" class="mr-2">
+                <label>Passed Inspection? [cite: 62]</label>
+            </div>
+            <button onclick="markArrival()" class="w-full bg-purple-700 text-white font-bold py-2 rounded">Confirm Arrival</button>
+        </div>
+
+        <div id="customerMenu" class="role-menu bg-white p-6 rounded-xl shadow-md">
+            <h2 class="text-xl font-bold mb-4 text-indigo-700">Customer: Verify History</h2>
+            <div class="flex gap-2 mb-6">
+                <input id="trackId" type="number" placeholder="Enter Batch ID" class="flex-1 p-2 border rounded">
+                <button onclick="getHistory()" class="bg-indigo-700 text-white px-6 py-2 rounded font-bold">GET HISTORY</button>
+            </div>
+            <div id="historyResult" class="hidden border-t pt-4 bg-gray-50 p-4 rounded-lg">
+                </div>
+            <div id="qrcode" class="mt-6 flex flex-col items-center hidden">
+                <p class="text-xs font-bold text-gray-400 mb-2 uppercase">Scan to View Mobile History</p>
+                <div id="qr-area"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
